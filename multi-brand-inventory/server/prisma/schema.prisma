@@ -1,0 +1,172 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────────────────────
+// Admin
+// ─────────────────────────────────────────────
+model Admin {
+  id            String         @id @default(cuid())
+  name          String
+  email         String         @unique
+  password      String
+  role          AdminRole      @default(ADMIN)
+  status        AdminStatus    @default(pending)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  inwardStock   InwardStock[]
+  outwardStock  OutwardStock[]
+  refreshTokens RefreshToken[]
+}
+
+enum AdminRole {
+  SUPER_ADMIN
+  ADMIN
+}
+
+enum AdminStatus {
+  pending
+  approved
+  rejected
+}
+
+// ─────────────────────────────────────────────
+// RefreshToken — long-lived, stored hashed
+// ─────────────────────────────────────────────
+model RefreshToken {
+  id        String   @id @default(cuid())
+  adminId   String
+  admin     Admin    @relation(fields: [adminId], references: [id])
+  tokenHash String   @unique   // bcrypt hash of the raw token
+  expiresAt DateTime
+  revoked   Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+// ─────────────────────────────────────────────
+// Brand
+// ─────────────────────────────────────────────
+model Brand {
+  id          String    @id @default(cuid())
+  name        String    @unique
+  description String    @default("")
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  products    Product[]
+}
+
+// ─────────────────────────────────────────────
+// Product — static attributes only, no quantity
+// ─────────────────────────────────────────────
+model Product {
+  id           String         @id @default(cuid())
+  sku          String         @unique
+  name         String
+  brandId      String
+  brand        Brand          @relation(fields: [brandId], references: [id])
+  category     String         // "men" | "women"
+  color        String
+  size         String
+  printName    String
+  price        Float          // selling price reference
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  inventory    Inventory?
+  inwardStock  InwardStock[]
+  outwardStock OutwardStock[]
+  orderItems   OrderItem[]
+
+  @@unique([name, brandId, color, size, printName])
+}
+
+// ─────────────────────────────────────────────
+// Inventory — one row per product, quantity
+// always derived from inward - outward totals
+// ─────────────────────────────────────────────
+model Inventory {
+  id                String   @id @default(cuid())
+  productId         String   @unique
+  product           Product  @relation(fields: [productId], references: [id])
+  quantity          Int      @default(0)
+  lowStockThreshold Int      @default(10)
+  updatedAt         DateTime @updatedAt
+}
+
+// ─────────────────────────────────────────────
+// InwardStock — immutable inward transaction log
+// ─────────────────────────────────────────────
+model InwardStock {
+  id           String   @id @default(cuid())
+  productId    String
+  product      Product  @relation(fields: [productId], references: [id])
+  adminId      String
+  admin        Admin    @relation(fields: [adminId], references: [id])
+  quantity     Int
+  costPrice    Float
+  supplierName String
+  note         String   @default("")
+  createdAt    DateTime @default(now())  // immutable timestamp
+}
+
+// ─────────────────────────────────────────────
+// OutwardStock — immutable outward transaction log
+// created for every order item dispatch
+// ─────────────────────────────────────────────
+model OutwardStock {
+  id          String    @id @default(cuid())
+  productId   String
+  product     Product   @relation(fields: [productId], references: [id])
+  adminId     String
+  admin       Admin     @relation(fields: [adminId], references: [id])
+  orderId     String?
+  order       Order?    @relation(fields: [orderId], references: [id])
+  quantity    Int
+  salePrice   Float
+  note        String    @default("")
+  createdAt   DateTime  @default(now())  // immutable timestamp
+}
+
+// ─────────────────────────────────────────────
+// Order
+// ─────────────────────────────────────────────
+model Order {
+  id              String         @id @default(cuid())
+  retailerName    String
+  dropAddress     String
+  contactNumber   String
+  totalAmount     Float
+  status          OrderStatus    @default(pending)
+  lrNumber        String?        @unique   // set only when dispatched
+  transporterName String?                  // set only when dispatched
+  dispatchedAt    DateTime?                // timestamp when dispatched
+  deliveredAt     DateTime?                // timestamp when delivered
+  date            DateTime       @default(now())
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  items           OrderItem[]
+  outwardStock    OutwardStock[]
+}
+
+model OrderItem {
+  id        String  @id @default(cuid())
+  orderId   String
+  order     Order   @relation(fields: [orderId], references: [id])
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+  quantity  Int
+  price     Float
+}
+
+enum OrderStatus {
+  pending
+  approved
+  dispatched
+  delivered
+}

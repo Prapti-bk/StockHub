@@ -1,0 +1,108 @@
+@import "tailwindcss";
+
+:root {
+  /* Backgrounds */
+  --bg-base:     #0d1117;
+  --bg-subtle:   #111827;
+  --bg-card:     #161d2e;
+  --bg-elevated: #1c2539;
+  --bg-hover:    #1e2a40;
+
+  /* Text */
+  --text-primary:   #e2e8f0;
+  --text-secondary: #94a3b8;
+  --text-muted:     #4b5a72;
+
+  /* Accent */
+  --accent:        #3b82f6;
+  --accent-hover:  #2563eb;
+  --accent-muted:  #1e3a5f;
+  --accent-subtle: #1e3a5f33;
+
+  /* Status — Success */
+  --success:        #22c55e;
+  --success-bg:     #14532d33;
+  --success-border: #166534;
+
+  /* Status — Warning */
+  --warning:        #f59e0b;
+  --warning-bg:     #78350f33;
+  --warning-border: #92400e;
+
+  /* Status — Danger */
+  --danger:        #ef4444;
+  --danger-bg:     #7f1d1d33;
+  --danger-border: #991b1b;
+
+  /* Borders */
+  --border:        #1e2d45;
+  --border-strong: #2d3f5c;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  background: var(--bg-base);
+  color: var(--text-primary);
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 17px;
+}
+
+p, span, td, th, label, input, select, button, a {
+  font-size: 1em;
+}
+
+h1 { font-size: 1.75em; }
+h2 { font-size: 1.5em;  }
+h3 { font-size: 1.25em; }
+
+#root {
+  background: linear-gradient(160deg, #0d1117 0%, #111827 100%);
+  min-height: 100vh;
+}
+
+/* ── Splash screen animations ─────────────────────────────────────────── */
+
+@keyframes splash-bg-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes splash-logo-in {
+  0%   { opacity: 0; transform: scale(0.7) translateY(20px); }
+  60%  { opacity: 1; transform: scale(1.04) translateY(-4px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes splash-tagline-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes splash-bar-fill {
+  from { width: 0%; }
+  to   { width: 100%; }
+}
+
+@keyframes splash-out {
+  0%   { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.04); }
+}
+
+/* ── Dashboard page-enter animation ──────────────────────────────────── */
+
+@keyframes page-slide-in {
+  from { opacity: 0; transform: translateY(18px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.page-enter {
+  animation: page-slide-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* ── Sidebar link hover ───────────────────────────────────────────────── */
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
